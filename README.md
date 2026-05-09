@@ -1,37 +1,63 @@
-# ForgeRun — Adaptive Siege
+# ForgeRun
 
-> **"The boss learns how you play."**
+> **"Describe the world. Forge the fight."**
 
-A cinematic adaptive boss-fight experience set in a hyperrealistic winter re-imagining of **Marina Bay Sands, Singapore**. Built as a browser-first prototype that demonstrates real-time AI-driven difficulty adaptation, generative visual production, and telemetry-powered personalisation.
+An adaptive AI-powered roguelike platform where players generate their own playable worlds in real time. ForgeRun turns a simple prompt into a custom combat encounter with generated arenas, adaptive bosses, evolving attack patterns, and a run that changes based on how the player fights.
 
 ---
 
 ## Problem Statement
 
-Most games rely on **static difficulty selection** — Easy, Medium, Hard — chosen before the game ever understands the player. This creates a fundamental mismatch:
+Modern games give players limited freedom inside pre-built worlds.
 
-- **Beginners** face a difficulty wall that feels punishing and discouraging, causing them to quit early.
-- **Experienced players** quickly learn scripted attack patterns, draining replayability and challenge.
-- **Everyone in between** improves across attempts, but the game never notices or responds.
+Even procedural games often recycle the same environments, enemies, and gameplay loops, so each run starts to feel predictable after a while.
 
-Static difficulty is a blunt instrument. It treats every player the same at the start and never recalibrates as skills evolve mid-session. The result is a fight that is either too forgiving to be exciting or too rigid to be fair.
+Players want:
+
+- personalized gameplay
+- unique experiences
+- creative control
+- adaptive challenges that evolve with them
+
+But creating custom game worlds usually requires:
+
+- game development knowledge
+- modding tools
+- level editors
+- long setup times
+
+As a result, most players consume static content instead of creating their own playable experiences.
 
 ---
 
-## Proposed Solution
+## Introduction to ForgeRun
 
-**ForgeRun** removes difficulty selection entirely. Instead of asking the player to tune the game, the game tunes itself — continuously.
+**ForgeRun** is an adaptive AI-powered roguelike platform where players can generate their own playable worlds in real time.
 
-Every 15 seconds, the game collects a compact telemetry summary covering accuracy, dodge success rate, damage taken, reaction timing, and the most-failed attack type. This summary is forwarded to an adaptive intelligence layer that returns concrete boss parameter adjustments: attack speed, aggression, warning telegraph duration, projectile speed, and more. Changes are applied gradually and within guardrails so the fight always feels like the boss is reacting to the player — never like rubber-banding or cheating.
+Players simply describe:
 
-The adaptive loop runs on two parallel tracks:
+- the scene
+- the weapon
+- the atmosphere
+- the gameplay style
 
-| Track | Description |
-|---|---|
-| **Local rules engine** | A deterministic, always-available ruleset. No network required. Applied immediately as a fallback or primary layer. |
-| **Adaption Labs** | An LLM-backed adaptive intelligence layer that interprets telemetry and returns nuanced, context-aware recommendations with reasoning. |
+ForgeRun dynamically creates:
 
-If Adaption Labs is unavailable, the game continues seamlessly using the local engine. Every adaptation is logged with a trigger reason and before/after values and surfaced in the post-game session summary so players understand exactly why the fight changed.
+- custom arenas
+- adaptive bosses
+- playable combat encounters
+- pixel-art assets
+- evolving attack patterns
+
+Every run is unique.
+
+The experience also adapts to how the player fights:
+
+- aggressive players trigger harder boss phases
+- defensive players influence enemy behavior
+- combat patterns evolve dynamically during gameplay
+
+ForgeRun transforms players from consumers into creators, allowing anyone to instantly forge cinematic boss-fight experiences without needing any game design knowledge.
 
 ---
 
@@ -77,7 +103,7 @@ If Adaption Labs is unavailable, the game continues seamlessly using the local e
 
 ### GPT Images — Generating the World Around the Fight
 
-ForgeRun uses **GPT Image** generation (via `gpt-image-1` on the OpenAI Images API) to produce the visual identity of each run. Rather than shipping a single static background, the game can generate tailored scene assets based on the player's chosen configuration:
+ForgeRun uses **GPT Image 2** generation (via `gpt-image-2` on the OpenAI Images API) to produce the visual identity of each run. Rather than shipping a single static background, the game can generate tailored scene assets based on the player's chosen configuration:
 
 - **Arena backgrounds**: winter Marina Bay Sands skyline plates with varying weather intensity, palette, and lighting mood.
 - **Boss splash art**: concept frames of the frost colossus that match the chosen boss archetype and style tags.
@@ -133,7 +159,7 @@ Beyond moment-to-moment tuning, Adaption Labs is also used for **player calibrat
 | Styling | Tailwind CSS |
 | Build | Vite 5 |
 | Adaptive layer | Adaption Labs via OpenAI (GPT-5.5 / gpt-4o-mini) |
-| Image generation | OpenAI Images API (gpt-image-1) |
+| Image generation | OpenAI Images API (gpt-image-2) |
 | Fallback adaptation | Local deterministic rules engine |
 
 ---
