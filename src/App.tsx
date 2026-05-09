@@ -237,7 +237,7 @@ export default function App() {
     );
   };
 
-  const handleEvolveToStage3 = async () => {
+  const handleEvolveToStage3 = async (forceGenerate = false) => {
     const current = currentRunRef.current;
     if (!current) return;
 
@@ -250,6 +250,9 @@ export default function App() {
     const lastDirector = director[director.length - 1];
     const evolvedPrompt = [
       current.prompt,
+      current.assets.sourceAssetLabel
+        ? `Base the Stage 3 evolution on the included asset pack: ${current.assets.sourceAssetLabel}. Keep the same core identity and silhouette, but intensify it.`
+        : "",
       "Stage 3 evolved boss form. Make the boss fiercer, stronger, more detailed, more corrupted, more aggressive, and more visually dangerous.",
       latest
         ? `Telemetry read: accuracy ${Math.round(latest.accuracy * 100)}%, damage taken ${latest.damageTaken}, weapon efficiency ${Math.round(latest.weaponEfficiency * 100)}%, preferred range ${latest.preferredRange}, most failed attack ${latest.mostFailedAttackType ?? "none"}.`
@@ -257,6 +260,25 @@ export default function App() {
       lastDirector ? `Adaption Labs director read: ${lastDirector.playerRead}. Last director action: ${lastDirector.action}.` : "",
       "Keep it as a full-body centered pixel-art boss sprite on a dark or transparent background.",
     ].filter(Boolean).join(" ");
+
+    if (!forceGenerate && current.assets.phase3BossUrl) {
+      const evolvedAssets: GeneratedAssets = {
+        ...current.assets,
+        bossSplashUrl: current.assets.phase3BossUrl,
+        usingGenerated: true,
+      };
+      setPendingStage3Run({
+        setup: current.setup,
+        assets: evolvedAssets,
+        prompt: evolvedPrompt,
+        profile: current.profile,
+        stage: 3,
+      });
+      setEvolutionStatus(`Using included Phase 3 boss variant from ${current.assets.sourceAssetLabel ?? "the selected asset pack"}.`);
+      setEvolutionGenerating(false);
+      setScreen("stage3-preview");
+      return;
+    }
 
     try {
       const evolved = await generateEvolvedBossForRun(current.setup, evolvedPrompt, (progress) => {
@@ -335,7 +357,7 @@ export default function App() {
           status={evolutionStatus}
           generating={evolutionGenerating}
           onDeploy={handleDeployStage3}
-          onRegenerate={handleEvolveToStage3}
+          onRegenerate={() => void handleEvolveToStage3(true)}
           onMenu={handleMenu}
         />
       )}
