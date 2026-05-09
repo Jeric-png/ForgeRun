@@ -81,6 +81,9 @@ export type GeneratedAssets = {
   backgroundUrl: string | null;
   bossSplashUrl: string | null;
   characterUrl: string | null;
+  phase3BossUrl?: string | null;
+  sourceAssetId?: string | null;
+  sourceAssetLabel?: string | null;
   usingGenerated: boolean;
   palette: GamePalette;
 };
@@ -259,6 +262,9 @@ class RunConfigStore {
     backgroundUrl: null,
     bossSplashUrl: null,
     characterUrl: null,
+    phase3BossUrl: null,
+    sourceAssetId: null,
+    sourceAssetLabel: null,
     usingGenerated: false,
     palette: DEFAULT_PALETTE,
   };
