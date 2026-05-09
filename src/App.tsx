@@ -19,6 +19,7 @@ import { runConfig, RunSetup, GeneratedAssets } from "./game/runConfig";
 import { PlayerProfile, deriveInitialBossParams } from "./game/playerProfile";
 import { DEFAULT_PALETTE } from "./game/runConfig";
 import { generateAssetsForRun, generateEvolvedBossForRun } from "./game/assetGeneration";
+import { ensureCharacterAsset, rememberCharacterAsset } from "./game/characterAssets";
 
 type Screen = "start" | "calibration" | "setup" | "playing" | "evolution" | "stage3-preview" | "victory" | "gameover";
 type RunStage = 2 | 3;
@@ -124,8 +125,9 @@ export default function App() {
 
   const launchRun = (setup: RunSetup, assets: GeneratedAssets, userPrompt = "", profile?: PlayerProfile, stage: RunStage = 2) => {
     activeRunTokenRef.current += 1;
-    runConfig.apply(setup, assets, userPrompt);
-    currentRunRef.current = { setup, assets, prompt: userPrompt, profile: profile ?? null, stage };
+    const normalizedAssets = ensureCharacterAsset(assets);
+    runConfig.apply(setup, normalizedAssets, userPrompt);
+    currentRunRef.current = { setup, assets: normalizedAssets, prompt: userPrompt, profile: profile ?? null, stage };
     bossParams.reset();
     // Pre-tune boss based on calibrated player profile
     if (profile) {
@@ -190,6 +192,7 @@ export default function App() {
           characterUrl: progress.characterUrl ?? runConfig.assets.characterUrl,
           usingGenerated: true,
         };
+        rememberCharacterAsset(runConfig.assets.characterUrl);
         if (currentRunRef.current) {
           currentRunRef.current.assets = runConfig.assets;
         }
@@ -203,16 +206,17 @@ export default function App() {
     })
       .then((assets) => {
         if (nextToken !== activeRunTokenRef.current) return;
-        runConfig.assets = assets;
-        runConfig.palette = assets.palette;
+        const normalizedAssets = ensureCharacterAsset(assets);
+        runConfig.assets = normalizedAssets;
+        runConfig.palette = normalizedAssets.palette;
         if (currentRunRef.current) {
-          currentRunRef.current.assets = assets;
+          currentRunRef.current.assets = normalizedAssets;
         }
         eventBus.emit(GameEvent.GeneratedAssetsUpdated, {
-          backgroundUrl: assets.backgroundUrl,
-          bossSplashUrl: assets.bossSplashUrl,
-          characterUrl: assets.characterUrl,
-          usingGenerated: assets.usingGenerated,
+          backgroundUrl: normalizedAssets.backgroundUrl,
+          bossSplashUrl: normalizedAssets.bossSplashUrl,
+          characterUrl: normalizedAssets.characterUrl,
+          usingGenerated: normalizedAssets.usingGenerated,
         });
       })
       .catch((err) => {
@@ -267,9 +271,10 @@ export default function App() {
         bossSplashUrl: current.assets.phase3BossUrl,
         usingGenerated: true,
       };
+      const normalizedAssets = ensureCharacterAsset(evolvedAssets);
       setPendingStage3Run({
         setup: current.setup,
-        assets: evolvedAssets,
+        assets: normalizedAssets,
         prompt: evolvedPrompt,
         profile: current.profile,
         stage: 3,
@@ -290,9 +295,10 @@ export default function App() {
         palette: evolved.palette ?? current.assets.palette,
         usingGenerated: Boolean(current.assets.usingGenerated || evolved.bossSplashUrl),
       };
+      const normalizedAssets = ensureCharacterAsset(evolvedAssets);
       setPendingStage3Run({
         setup: current.setup,
-        assets: evolvedAssets,
+        assets: normalizedAssets,
         prompt: evolvedPrompt,
         profile: current.profile,
         stage: 3,
@@ -304,7 +310,7 @@ export default function App() {
       console.warn("[evolution] boss evolution failed:", err);
       setPendingStage3Run({
         setup: current.setup,
-        assets: current.assets,
+        assets: ensureCharacterAsset(current.assets),
         prompt: evolvedPrompt,
         profile: current.profile,
         stage: 3,

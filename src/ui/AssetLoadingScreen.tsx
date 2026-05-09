@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { RunSetup, GeneratedAssets, GamePalette, DEFAULT_PALETTE } from "../game/runConfig";
+import { ensureCharacterAsset, rememberCharacterAsset } from "../game/characterAssets";
 
 type Step =
   | "generating_background"
@@ -89,6 +90,7 @@ export default function AssetLoadingScreen({
                 }
                 if (data.characterUrl) {
                   collectedChar = data.characterUrl;
+                  rememberCharacterAsset(collectedChar);
                   setCharUrl(data.characterUrl);
                 }
                 if (data.bossSplashUrl) {
@@ -104,13 +106,13 @@ export default function AssetLoadingScreen({
                   collectedPalette = { ...DEFAULT_PALETTE, ...serverPalette } as GamePalette;
                 }
                 setStep("done");
-                onReady({
+                onReady(ensureCharacterAsset({
                   backgroundUrl: collectedBg,
                   bossSplashUrl: collectedBoss,
                   characterUrl: collectedChar,
                   usingGenerated: Boolean(collectedBg || collectedBoss || collectedChar),
                   palette: collectedPalette,
-                });
+                }));
               } else if (event === "error") {
                 throw new Error(data.message ?? "unknown_error");
               }

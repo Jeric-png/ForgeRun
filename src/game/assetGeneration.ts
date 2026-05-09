@@ -8,6 +8,7 @@ import {
   TAG_LABELS,
   WEAPON_LABELS,
 } from "./runConfig";
+import { ensureCharacterAsset, rememberCharacterAsset } from "./characterAssets";
 
 type AssetProgress = {
   step: string;
@@ -70,7 +71,10 @@ export async function generateAssetsForRun(
       if (event === "progress") {
         if (typeof data.backgroundUrl === "string") backgroundUrl = data.backgroundUrl;
         if (typeof data.bossSplashUrl === "string") bossSplashUrl = data.bossSplashUrl;
-        if (typeof data.characterUrl === "string") characterUrl = data.characterUrl;
+        if (typeof data.characterUrl === "string") {
+          characterUrl = data.characterUrl;
+          rememberCharacterAsset(characterUrl);
+        }
 
         onProgress?.({
           step: String(data.step ?? "progress"),
@@ -81,7 +85,10 @@ export async function generateAssetsForRun(
       } else if (event === "done") {
         if (typeof data.backgroundUrl === "string") backgroundUrl = data.backgroundUrl;
         if (typeof data.bossSplashUrl === "string") bossSplashUrl = data.bossSplashUrl;
-        if (typeof data.characterUrl === "string") characterUrl = data.characterUrl;
+        if (typeof data.characterUrl === "string") {
+          characterUrl = data.characterUrl;
+          rememberCharacterAsset(characterUrl);
+        }
 
         const serverPalette = data.palette as Partial<GamePalette> | undefined;
         if (serverPalette && typeof serverPalette === "object") {
@@ -102,13 +109,13 @@ export async function generateAssetsForRun(
     }
   }
 
-  return {
+  return ensureCharacterAsset({
     backgroundUrl,
     bossSplashUrl,
     characterUrl,
     usingGenerated: Boolean(backgroundUrl || bossSplashUrl || characterUrl),
     palette,
-  };
+  });
 }
 
 export async function generateEvolvedBossForRun(
