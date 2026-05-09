@@ -4,6 +4,8 @@
 
 An adaptive AI-powered roguelike platform where players generate their own playable worlds in real time. ForgeRun turns a simple prompt into a custom combat encounter with generated arenas, adaptive bosses, evolving attack patterns, and a run that changes based on how the player fights.
 
+**Demo video:** https://youtu.be/uDkQM__OvOo
+
 ---
 
 ## Problem Statement
