@@ -87,6 +87,13 @@ export async function generateAssetsForRun(
         if (serverPalette && typeof serverPalette === "object") {
           palette = { ...DEFAULT_PALETTE, ...serverPalette } as GamePalette;
         }
+      } else if (event === "warning") {
+        onProgress?.({
+          step: String(data.step ?? "warning"),
+          backgroundUrl,
+          bossSplashUrl,
+          characterUrl,
+        });
       } else if (event === "error") {
         throw new Error(String(data.message ?? "unknown_error"));
       }

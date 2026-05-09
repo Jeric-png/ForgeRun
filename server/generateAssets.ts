@@ -270,9 +270,18 @@ export function generateAssetsPlugin(
                 step: "generating_character",
                 message: "Generating pixel art player character…",
               });
-              const b64 = await generateImage(key, buildCharacterPrompt(body), "1024x1024");
-              characterUrl = saveAsset(publicDir, "char", b64);
-              send("progress", { step: "character_done", characterUrl });
+              try {
+                const b64 = await generateImage(key, buildCharacterPrompt(body), "1024x1024");
+                characterUrl = saveAsset(publicDir, "char", b64);
+                send("progress", { step: "character_done", characterUrl });
+              } catch (err) {
+                const message = (err as Error).message;
+                console.warn("[generate-assets] character generation failed, using default:", message);
+                send("warning", {
+                  step: "default_character",
+                  message: "Character generation failed. Using the default operator.",
+                });
+              }
             }
 
             // Palette is usually ready long before images finish; await it now

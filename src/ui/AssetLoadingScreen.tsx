@@ -108,7 +108,7 @@ export default function AssetLoadingScreen({
                   backgroundUrl: collectedBg,
                   bossSplashUrl: collectedBoss,
                   characterUrl: collectedChar,
-                  usingGenerated: true,
+                  usingGenerated: Boolean(collectedBg || collectedBoss || collectedChar),
                   palette: collectedPalette,
                 });
               } else if (event === "error") {
