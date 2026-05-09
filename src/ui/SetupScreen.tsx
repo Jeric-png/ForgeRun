@@ -1,6 +1,7 @@
 import { useState } from "react";
 import ForgeFrame from "./ForgeFrame";
 import { generateAssetsForRun } from "../game/assetGeneration";
+import { getPresetAssetPack, PRESET_ASSET_PACKS } from "../game/presetAssets";
 import {
   ARENA_LABELS,
   ArenaPreset,
@@ -21,6 +22,7 @@ type Props = {
 };
 
 type Stage = "prompt" | "generating" | "preview";
+type AssetSource = "generate" | string;
 
 export default function SetupScreen({ onGenerate, onSkip }: Props) {
   const [stage, setStage] = useState<Stage>("prompt");
@@ -29,15 +31,33 @@ export default function SetupScreen({ onGenerate, onSkip }: Props) {
   const [weapon, setWeapon] = useState<WeaponStyle>("energy_rifle");
   const [boss, setBoss] = useState<BossArchetype>("frost_colossus");
   const [mood, setMood] = useState<StyleTag>("heavy_snow");
+  const [assetSource, setAssetSource] = useState<AssetSource>("generate");
   const [generated, setGenerated] = useState<GeneratedAssets | null>(null);
   const [generationStep, setGenerationStep] = useState("Awaiting prompt");
   const [generationError, setGenerationError] = useState<string | null>(null);
 
+  const selectedPreset = getPresetAssetPack(assetSource);
   const autoPrompt = [ARENA_LABELS[arena], TAG_LABELS[mood], BOSS_LABELS[boss], `Player weapon: ${WEAPON_LABELS[weapon]}`].join(", ");
-  const effectivePrompt = userPrompt.trim().length > 8 ? userPrompt.trim() : autoPrompt;
+  const effectivePrompt = userPrompt.trim().length > 8 ? userPrompt.trim() : selectedPreset?.suggestedPrompt ?? autoPrompt;
   const runSetup: RunSetup = { arena, boss, weapon, tags: [mood] };
 
+  const selectAssetSource = (value: AssetSource) => {
+    setAssetSource(value);
+    const preset = getPresetAssetPack(value);
+    if (!preset) return;
+    if (preset.setup.boss) setBoss(preset.setup.boss);
+    if (preset.setup.tags?.[0]) setMood(preset.setup.tags[0]);
+  };
+
   const startGeneration = async () => {
+    if (selectedPreset) {
+      setGenerationError(null);
+      setGenerationStep("Included asset pack ready");
+      setGenerated(selectedPreset.assets);
+      setStage("preview");
+      return;
+    }
+
     setStage("generating");
     setGenerationError(null);
     setGenerationStep("Submitting prompt to asset generator");
@@ -50,6 +70,9 @@ export default function SetupScreen({ onGenerate, onSkip }: Props) {
           backgroundUrl: progress.backgroundUrl ?? current?.backgroundUrl ?? null,
           bossSplashUrl: progress.bossSplashUrl ?? current?.bossSplashUrl ?? null,
           characterUrl: progress.characterUrl ?? current?.characterUrl ?? null,
+          phase3BossUrl: current?.phase3BossUrl ?? null,
+          sourceAssetId: current?.sourceAssetId ?? null,
+          sourceAssetLabel: current?.sourceAssetLabel ?? null,
           usingGenerated: Boolean(progress.backgroundUrl || progress.bossSplashUrl || progress.characterUrl || current?.usingGenerated),
           palette: current?.palette ?? DEFAULT_PALETTE,
         }));
@@ -60,7 +83,7 @@ export default function SetupScreen({ onGenerate, onSkip }: Props) {
     } catch (err) {
       console.warn("[setup] asset preview generation failed:", err);
       setGenerationError("Generation failed. You can launch with default visuals or adjust the prompt and retry.");
-      setGenerated({ backgroundUrl: null, bossSplashUrl: null, characterUrl: null, usingGenerated: false, palette: DEFAULT_PALETTE });
+      setGenerated({ backgroundUrl: null, bossSplashUrl: null, characterUrl: null, phase3BossUrl: null, sourceAssetId: null, sourceAssetLabel: null, usingGenerated: false, palette: DEFAULT_PALETTE });
       setStage("preview");
     }
   };
@@ -78,7 +101,7 @@ export default function SetupScreen({ onGenerate, onSkip }: Props) {
       const next = { ...current, [key]: null };
       return {
         ...next,
-        usingGenerated: Boolean(next.backgroundUrl || next.bossSplashUrl || next.characterUrl),
+        usingGenerated: Boolean(next.backgroundUrl || next.bossSplashUrl || next.characterUrl || next.phase3BossUrl),
       };
     });
   };
@@ -136,7 +159,7 @@ export default function SetupScreen({ onGenerate, onSkip }: Props) {
 
                 <div className="grid gap-3">
                   <button onClick={startGeneration} className="forge-button-primary h-16 px-4 text-base font-black">
-                    Generate Preview
+                    {selectedPreset ? "Use Included Assets" : "Generate Preview"}
                   </button>
                   <button onClick={() => onSkip(runSetup)} className="forge-button-secondary h-14 px-4 text-sm font-black">
                     Quick Run Defaults
@@ -147,6 +170,16 @@ export default function SetupScreen({ onGenerate, onSkip }: Props) {
           </section>
 
           <section className="space-y-4">
+            <PanelSelect<AssetSource>
+              title="Asset Source"
+              icon="inventory_2"
+              value={assetSource}
+              onChange={selectAssetSource}
+              options={[
+                { value: "generate", label: "Generate New" },
+                ...PRESET_ASSET_PACKS.map((pack) => ({ value: pack.id, label: pack.label })),
+              ]}
+            />
             <PanelSelect<ArenaPreset>
               title="Scene"
               icon="filter_hdr"
@@ -239,6 +272,11 @@ export default function SetupScreen({ onGenerate, onSkip }: Props) {
             {generationError && (
               <div className="border border-forge-error bg-forge-errorContainer/30 p-4 text-sm leading-6 text-forge-error">
                 {generationError}
+              </div>
+            )}
+            {generated?.sourceAssetLabel && (
+              <div className="border border-forge-primaryContainer/70 bg-forge-primaryContainer/10 p-4 text-sm leading-6 text-forge-primaryFixed">
+                Included asset pack selected: {generated.sourceAssetLabel}. Phase 3 will use its evolved boss variant first.
               </div>
             )}
 
