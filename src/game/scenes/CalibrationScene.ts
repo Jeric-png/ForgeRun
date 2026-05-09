@@ -51,6 +51,7 @@ export class CalibrationScene extends Phaser.Scene {
 
   private startedAt   = 0;
   private finished    = false;
+  private bossKilled  = false;
   private lastAttackAt = 0;
 
   private timerText!: Phaser.GameObjects.Text;
@@ -170,14 +171,16 @@ export class CalibrationScene extends Phaser.Scene {
     // ── Listen for dodge attempts ─────────────────────────────────────────────
     eventBus.on(GameEvent.DodgeAttempt, this.onDodgeAttempt, this);
 
-    // Boss defeated early
+    // Boss defeat is recorded, but calibration still runs the full window.
     eventBus.once(GameEvent.BossDefeated, this.onBossDefeated, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
+    this.events.once(Phaser.Scenes.Events.DESTROY, this.cleanup, this);
   }
 
   private onDodgeAttempt = () => { this.dodgeAttempts++; };
 
   private onBossDefeated = () => {
-    if (!this.finished) this.endCalibration(true);
+    if (!this.finished) this.bossKilled = true;
   };
 
   update(time: number, delta: number) {
@@ -189,7 +192,7 @@ export class CalibrationScene extends Phaser.Scene {
     this.hitsText.setText(`Hits: ${this.shotsHit}  Shots: ${this.shotsFired}`);
 
     if (elapsed >= CALIB_DURATION_MS) {
-      this.endCalibration(false);
+      this.endCalibration();
       return;
     }
 
@@ -272,16 +275,19 @@ export class CalibrationScene extends Phaser.Scene {
 
   // ── End of calibration ─────────────────────────────────────────────────────
 
-  private endCalibration(bossKilled: boolean) {
-    if (this.finished) return;
-    this.finished = true;
-
+  private cleanup() {
     if (this.positionSampler !== null) {
       clearInterval(this.positionSampler);
       this.positionSampler = null;
     }
     eventBus.off(GameEvent.DodgeAttempt, this.onDodgeAttempt, this);
     eventBus.off(GameEvent.BossDefeated, this.onBossDefeated, this);
+  }
+
+  private endCalibration() {
+    if (this.finished) return;
+    this.finished = true;
+    this.cleanup();
 
     const result: CalibrationResult = {
       shotsFired:      this.shotsFired,
@@ -289,7 +295,7 @@ export class CalibrationScene extends Phaser.Scene {
       dodgeAttempts:   this.dodgeAttempts,
       positionSamples: [...this.positionSamples],
       durationMs:      this.time.now - this.startedAt,
-      bossKilled,
+      bossKilled:      this.bossKilled,
     };
 
     this.cameras.main.flash(300, 100, 200, 255, false);

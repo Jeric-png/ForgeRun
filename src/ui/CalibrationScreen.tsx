@@ -20,12 +20,21 @@ const PLAYSTYLE_LABELS: Record<PlayerProfile["playstyle"], { label: string; colo
   balanced: { label: "Balanced", color: "#74f5ff", desc: "Even profile detected. The encounter starts from baseline." },
 };
 
+const MIN_VALID_CALIBRATION_MS = 12_000;
+const MIN_POSITION_SAMPLES = 5;
+
 export default function CalibrationScreen({ onReady, onSkip }: Props) {
   const [phase, setPhase] = useState<Phase>("intro");
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [statusMsg, setStatusMsg] = useState("Preparing calibration route...");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
+  const phaseRef = useRef<Phase>("intro");
+  const analyzingRef = useRef(false);
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
 
   useEffect(() => {
     if (phase !== "fighting" || !containerRef.current || gameRef.current) return;
@@ -50,6 +59,15 @@ export default function CalibrationScreen({ onReady, onSkip }: Props) {
 
   useEffect(() => {
     const onDone = async (result: CalibrationResult) => {
+      if (phaseRef.current !== "fighting" || analyzingRef.current) return;
+      if (result.durationMs < MIN_VALID_CALIBRATION_MS || result.positionSamples.length < MIN_POSITION_SAMPLES) {
+        console.warn("[calibration] ignored incomplete calibration result:", result);
+        setStatusMsg("Calibration ended too quickly. Run it again for a full profile.");
+        setPhase("intro");
+        return;
+      }
+
+      analyzingRef.current = true;
       setPhase("analyzing");
       setStatusMsg("Running player analysis...");
 
@@ -92,6 +110,8 @@ export default function CalibrationScreen({ onReady, onSkip }: Props) {
         setProfile(fallback);
         setStatusMsg("Remote analysis unavailable. Baseline profile loaded.");
         setPhase("done");
+      } finally {
+        analyzingRef.current = false;
       }
     };
 
